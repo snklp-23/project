@@ -3,7 +3,7 @@
  * All functions return parsed JSON. Errors are thrown as exceptions.
  */
 
-const API_BASE = "http://13.201.106.22:5000/api";
+const API_BASE = "/api";
 
 /**
  * Generic fetch wrapper with error handling.
