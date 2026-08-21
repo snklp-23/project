@@ -9,7 +9,7 @@ import StatusBadge from "./StatusBadge";
 
 const RESOURCE_TYPES = ["ec2", "rds", "s3", "lambda", "elb", "cloudwatch"];
 
-function Dashboard({ resources, summary, loading, refreshing, error, refresh, filter, setFilter }) {
+function Dashboard({ resources, summary, loading, refreshing, error, refresh, filter, setFilter, theme, toggleTheme }) {
   const [expandedRow, setExpandedRow] = useState(null);
 
   const handleCardClick = (type) => {
@@ -31,19 +31,26 @@ function Dashboard({ resources, summary, loading, refreshing, error, refresh, fi
       {/* Header */}
       <header className="dashboard__header">
         <div className="dashboard__title-section">
-          <h1 className="dashboard__title">☁️ Cloud Resource Dashboard</h1>
+          <h1 className="dashboard__title">AWS Cloud Monitoring</h1>
           <p className="dashboard__subtitle">
-            Monitor all your AWS resources in one place
+            Overview of your infrastructure health and status
           </p>
         </div>
         <div className="dashboard__actions">
+          <button className="theme-toggle" onClick={toggleTheme} aria-label="Toggle Theme" title="Toggle Theme">
+            {theme === "light" ? (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            ) : (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            )}
+          </button>
           <button
             className="btn btn--primary"
             onClick={refresh}
             disabled={refreshing}
             id="refresh-btn"
           >
-            {refreshing ? "⟳ Refreshing..." : "⟳ Refresh from AWS"}
+            {refreshing ? "Refreshing..." : "Refresh Data"}
           </button>
         </div>
       </header>
@@ -58,20 +65,20 @@ function Dashboard({ resources, summary, loading, refreshing, error, refresh, fi
       {/* Overall stats bar */}
       <div className="stats-bar">
         <div className="stat">
-          <span className="stat__value">{totals.total}</span>
           <span className="stat__label">Total Resources</span>
+          <span className="stat__value">{totals.total}</span>
         </div>
         <div className="stat stat--healthy">
-          <span className="stat__value">{totals.healthy}</span>
           <span className="stat__label">Healthy</span>
+          <span className="stat__value">{totals.healthy}</span>
         </div>
         <div className="stat stat--warning">
-          <span className="stat__value">{totals.warning}</span>
           <span className="stat__label">Warning</span>
+          <span className="stat__value">{totals.warning}</span>
         </div>
         <div className="stat stat--error">
-          <span className="stat__value">{totals.error}</span>
           <span className="stat__label">Error</span>
+          <span className="stat__value">{totals.error}</span>
         </div>
       </div>
 
@@ -96,7 +103,7 @@ function Dashboard({ resources, summary, loading, refreshing, error, refresh, fi
           </h2>
           {filter.type && (
             <button className="btn btn--ghost" onClick={() => setFilter({ type: "", status: "" })}>
-              ✕ Clear Filter
+              Clear Filter
             </button>
           )}
         </div>
@@ -108,9 +115,11 @@ function Dashboard({ resources, summary, loading, refreshing, error, refresh, fi
           </div>
         ) : resources.length === 0 ? (
           <div className="empty-state">
-            <p className="empty-state__icon">📭</p>
+            <div className="empty-state__icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            </div>
             <p className="empty-state__text">
-              No resources found. Click <strong>"Refresh from AWS"</strong> to fetch your resources.
+              No resources found. Click <strong>Refresh Data</strong> to sync with AWS.
             </p>
           </div>
         ) : (
@@ -149,7 +158,6 @@ function Dashboard({ resources, summary, loading, refreshing, error, refresh, fi
                       <tr key={`${r.id}-details`} className="detail-row">
                         <td colSpan="6">
                           <div className="detail-content">
-                            <h4>Details</h4>
                             <div className="detail-grid">
                               {Object.entries(r.details || {}).map(([key, value]) => (
                                 <div key={key} className="detail-item">
