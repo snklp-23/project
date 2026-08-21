@@ -1,0 +1,89 @@
+
+# BACKEND — Deployment
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: backend
+  labels:
+    app: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      serviceAccountName: backend-sa
+      containers:
+        - name: backend
+          image: snklp/cloudmonitor_backend:v1  # ← replace
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+
+          # ── env vars from ConfigMap (equivalent of -e on docker run) ───────
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+
+          # ── or inject individual vars if you prefer explicit control ────────
+          # env:
+          #   - name: INTERNAL_LB_URL
+          #     valueFrom:
+          #       configMapKeyRef:
+          #         name: app-config
+          #         key: INTERNAL_LB_URL
+          #   - name: DB_PASSWORD
+          #     valueFrom:
+          #       secretKeyRef:
+          #         name: app-secret
+          #         key: DB_PASSWORD
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /api/health      # ← change to your health-check endpoint
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+
+---
+
+# BACKEND — Service (ClusterIP; Ingress routes traffic to this)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: backend
+  labels:
+    app: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000

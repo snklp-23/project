@@ -1,9 +1,16 @@
-# AWS Cloud Resource Dashboard
+# ☁️ AWS Cloud Resource Dashboard
 
-A basic multi-tier application that shows all your AWS cloud resources in a single dashboard for debugging and monitoring.
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-005C84?style=for-the-badge&logo=mysql&logoColor=white)
 
-**Tech Stack:** React (Vite) → Flask REST API → AWS RDS (PostgreSQL)
+A multi-tier cloud monitoring application that provides a unified dashboard for all your AWS resources. 
 
+**Tech Stack:** React (Vite) → Flask REST API → AWS RDS (MySQL)
+**Deployment:** Docker → Kubernetes (Amazon EKS) → AWS ALB
 ## Project Structure
 
 ```
@@ -71,19 +78,27 @@ Go to `http://localhost:5173` and click **"Refresh from AWS"** to fetch your res
 | `FLASK_ENV` | `development` | Flask environment |
 | `PORT` | `5000` | Flask server port |
 
-## Production (on EC2)
+## Production Deployment (AWS EKS)
 
-```bash
-# Set DATABASE_URL to your RDS PostgreSQL endpoint
-export DATABASE_URL="postgresql://user:pass@your-rds-endpoint:5432/cloud_dashboard"
+This application is fully containerized and designed to run on AWS Elastic Kubernetes Service (EKS) for high availability and scalability.
 
-# Build React frontend
-cd frontend && npm run build
+### Architecture Highlights
+- **Multi-Namespace Design:** Frontend and Backend run in isolated Kubernetes namespaces (`frontend`, `backend`).
+- **AWS ALB (IngressGroup):** A single AWS Application Load Balancer handles traffic for both components, routing `/api/*` to the backend and `/*` to the frontend.
+- **Cross-Namespace DNS:** The frontend securely communicates with the backend via internal DNS (`backend-service.backend.svc.cluster.local`).
+- **Stateless Pods & RDS:** Pods are completely stateless. All persistent data lives in a managed AWS RDS MySQL instance.
+- **Autoscaling (HPA):** Horizontal Pod Autoscaler automatically scales frontend and backend pods (2 to 5 replicas) based on CPU/Memory utilization.
+- **IRSA (IAM Roles for Service Accounts):** Backend pods securely access the AWS API using a dedicated IAM role attached to a Kubernetes ServiceAccount, eliminating the need for hardcoded AWS credentials.
 
-# Run Flask with gunicorn (serves React build automatically)
-cd backend
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
-```
+### Deployment Steps
+1. **Provision Infrastructure:** Create an EKS cluster (`eksctl create cluster`) and an AWS RDS MySQL instance in the same VPC.
+2. **AWS ALB Controller:** Install the AWS Load Balancer Controller via Helm and configure IAM OIDC to allow Ingress provisioning.
+3. **Configure Secrets:** Update `K8's/02-secret.yaml` with your RDS `DATABASE_URL`.
+4. **Deploy:** Apply all Kubernetes manifests using the automated script:
+   ```bash
+   cd K8\'s
+   ./deploy.sh
+   ```
 
 ## AWS Resources Monitored
 

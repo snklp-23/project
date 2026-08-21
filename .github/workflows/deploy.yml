@@ -1,0 +1,55 @@
+name: Deploy to EKS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  # Job 1: CI (Continuous Integration)
+  ci-build-and-push:
+    name: Build & Push to DockerHub
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build & Push Frontend Image
+      run: |
+        docker build -t snklp/cloud_monitor_frontend:${{ github.sha }} ./frontend
+        docker push snklp/cloud_monitor_frontend:${{ github.sha }}
+
+    - name: Build & Push Backend Image
+      run: |
+        docker build -t snklp/cloudmonitor_backend:${{ github.sha }} ./backend
+        docker push snklp/cloudmonitor_backend:${{ github.sha }}
+
+  # Job 2: CD (Continuous Deployment)
+  cd-deploy-to-eks:
+    name: Deploy to Kubernetes
+    needs: ci-build-and-push  # Ye job pehle wale ke success hone ka wait karega
+    runs-on: ubuntu-latest
+    steps:
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ap-south-1
+
+    - name: Update kubeconfig
+      run: aws eks update-kubeconfig --name cloud-dashboard --region ap-south-1
+
+    - name: Deploy to EKS
+      run: |
+        kubectl set image deployment/frontend frontend=snklp/cloud_monitor_frontend:${{ github.sha }} -n frontend
+        kubectl set image deployment/backend backend=snklp/cloudmonitor_backend:${{ github.sha }} -n backend
+        
+        kubectl rollout status deployment/frontend -n frontend
+        kubectl rollout status deployment/backend -n backend

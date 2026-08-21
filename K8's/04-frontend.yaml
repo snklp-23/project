@@ -1,0 +1,73 @@
+
+# FRONTEND — Deployment
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: frontend
+  labels:
+    app: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: snklp/cloud_monitor_frontend:v1  # ← replace
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+
+          # ── Frontend only needs BACKEND_URL for nginx proxy ───────────────
+          env:
+            - name: BACKEND_URL
+              value: "http://backend-service.backend.svc.cluster.local:5000"
+
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "400m"
+              memory: "512Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /   # ← change to your health-check path
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 20
+            periodSeconds: 20
+
+---
+
+# FRONTEND — Service (ClusterIP; Ingress routes traffic to this)
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: frontend
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

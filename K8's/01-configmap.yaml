@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: backend
+data:
+  APP_ENV: "production"
+  BACKEND_PORT: "5000"
+  FLASK_ENV: "production"
+  AWS_REGION: "ap-south-1"
+  LOG_LEVEL: "info"
