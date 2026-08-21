@@ -33,7 +33,7 @@ jobs:
   # Job 2: CD (Continuous Deployment)
   cd-deploy-to-eks:
     name: Deploy to Kubernetes
-    needs: ci-build-and-push  # will wait for first job to finish 
+    needs: ci-build-and-push  # will wait for first job to finish so that pipeline should run smoothly 
     runs-on: ubuntu-latest
     steps:
     - name: Configure AWS credentials
